@@ -1,0 +1,111 @@
+import { useState } from 'react';
+import { THEME_LABEL, type AppSettings, type ThemeMode } from '../core/settings';
+
+interface Props {
+  settings: AppSettings;
+  onChange: (patch: Partial<AppSettings>) => void;
+  onClose: () => void;
+  version: string;
+}
+
+export function SettingsDialog({ settings, onChange, onClose, version }: Props) {
+  const [picking, setPicking] = useState(false);
+
+  const pickFolder = async () => {
+    const bridge = window.fapiao;
+    if (!bridge) return;
+    setPicking(true);
+    try {
+      const res = await bridge.chooseFolder();
+      if (res.ok && res.path) onChange({ saveDir: res.path });
+    } finally {
+      setPicking(false);
+    }
+  };
+
+  return (
+    <div className="modal-backdrop" onMouseDown={onClose}>
+      <div className="modal" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <b>设置</b>
+          <button className="modal-close" onClick={onClose} title="关闭">
+            ×
+          </button>
+        </div>
+
+        <div className="modal-body">
+          <section className="group">
+            <h4>关于</h4>
+            <div className="about-row">
+              <span className="about-logo">票</span>
+              <div>
+                <b>FapiaoTool</b>
+                <div className="hint-line">版本 {version}</div>
+              </div>
+            </div>
+            <div className="about-note">
+              发票裁切拼版与 A4 排版打印工具。
+              <br />
+              本软件由 <b>Ljw</b> 设计与开发，版权归 Ljw 所有（© {new Date().getFullYear()} Ljw）。
+              仅供个人报销整理使用，不对票据内容做任何修改。
+            </div>
+          </section>
+
+          <section className="group">
+            <h4>外观</h4>
+            <div className="seg seg-wide">
+              {(Object.keys(THEME_LABEL) as ThemeMode[]).map((mode) => (
+                <button
+                  key={mode}
+                  className={settings.theme === mode ? 'on' : ''}
+                  onClick={() => onChange({ theme: mode })}
+                >
+                  {THEME_LABEL[mode]}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="group">
+            <h4>输出</h4>
+            <div className="dir-row">
+              <div className="dir-text" title={settings.saveDir || '系统"下载"目录'}>
+                {settings.saveDir || '默认：系统"下载"目录'}
+              </div>
+              <button className="btn ghost small" onClick={pickFolder} disabled={picking}>
+                {picking ? '选择中…' : '选择'}
+              </button>
+              {settings.saveDir && (
+                <button className="btn ghost small" onClick={() => onChange({ saveDir: '' })}>
+                  重置
+                </button>
+              )}
+            </div>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={settings.openAfterExport}
+                onChange={(e) => onChange({ openAfterExport: e.target.checked })}
+              />
+              <span>导出成功后提示打开文件</span>
+            </label>
+            <div className="hint-line">
+              导出时会弹窗确认文件名与目录，默认用上面的位置。
+            </div>
+          </section>
+
+          <section className="group">
+            <h4>缩放</h4>
+            <div className="hint-line">下次启动沿用上次选择的全局缩放比例（当前 {settings.lastScale}%）。</div>
+          </section>
+        </div>
+
+        <div className="modal-foot">
+          <button className="btn" onClick={onClose}>
+            完成
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,97 @@
+{
+  "name": "fapiao-tool",
+  "productName": "FapiaoTool",
+  "version": "0.2.3",
+  "author": "Ljw",
+  "description": "发票裁切拼版与 A4 排版打印工具",
+  "private": true,
+  "description": "发票排版打印工具 —— 把电子发票裁切拼版到 A4，导出 PDF 或打印",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "predev": "node scripts/sync-pdfjs-assets.mjs",
+    "prebuild": "node scripts/sync-pdfjs-assets.mjs",
+    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "smoke": "node scripts/smoke.mjs",
+    "dist:mac": "npm run build && electron-builder --mac dir -c.electronDist=node_modules/electron/dist && bash scripts/make-dmg.sh",
+    "dist:win": "npm run build && electron-builder --win dir --x64 && bash scripts/make-win-zip.sh"
+  },
+  "build": {
+    "appId": "app.fapiao.tool",
+    "productName": "FapiaoTool",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "build/icon.png",
+      "package.json",
+      "!node_modules/**/*"
+    ],
+    "npmRebuild": false,
+    "afterPack": "scripts/after-pack.cjs",
+    "asar": true,
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.icns",
+      "identity": null
+    },
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": true,
+      "signExecutable": false,
+      "artifactName": "${productName}-${version}-win-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "FapiaoTool ${version}",
+      "contents": [
+        {
+          "x": 150,
+          "y": 230,
+          "type": "file"
+        },
+        {
+          "x": 420,
+          "y": 230,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    }
+  },
+  "dependencies": {
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^33.3.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.24.2",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5"
+  }
+}
