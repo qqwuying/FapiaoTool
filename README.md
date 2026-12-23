@@ -1,4 +1,6 @@
-![FapiaoTool](build/icon-readme.png)
+<p align="center">
+  <img src="https://cdn.jsdelivr.net/gh/qqwuying/FapiaoTool@main/build/icon-readme.png" width="120" alt="FapiaoTool" />
+</p>
 
 <h1 align="center">FapiaoTool · 发票裁切拼版打印工具</h1>
 
@@ -24,6 +26,14 @@
 3. 导出矢量 PDF 或直接调系统打印机出纸
 
 全程本地离线处理，发票数据不上传任何服务器。
+
+## 界面预览
+
+<p align="center">
+  <img src="https://cdn.jsdelivr.net/gh/qqwuying/FapiaoTool@main/build/screenshot.png" width="880" alt="FapiaoTool 主界面：左侧发票列表、中间 A4 排版预览、右侧排版参数" />
+</p>
+
+<p align="center"><em>左侧发票列表 · 中间 A4 排版预览 · 右侧排版参数，所见即所得</em></p>
 
 ## 功能特性
 
