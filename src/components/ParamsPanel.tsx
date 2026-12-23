@@ -14,6 +14,7 @@ interface Props {
   onUpdateItem: (patch: Partial<InvoiceItem>) => void;
   onCropChange: (patch: Partial<InvoiceItem['crop']>) => void;
   onResetCrop: () => void;
+  onVisualCrop: () => void;
   warnings: string[];
 }
 
@@ -25,7 +26,7 @@ const PRESETS = [
   { count: 9, cols: 3, rows: 3 },
 ];
 
-export function ParamsPanel({ setup, onSetup, item, onUpdateItem, onCropChange, onResetCrop, warnings }: Props) {
+export function ParamsPanel({ setup, onSetup, item, onUpdateItem, onCropChange, onResetCrop, onVisualCrop, warnings }: Props) {
   const patch = (p: Partial<PageSetup>) => onSetup({ ...setup, ...p });
   const activePreset = PRESETS.find((p) => p.cols === setup.grid.cols && p.rows === setup.grid.rows);
 
@@ -51,6 +52,7 @@ export function ParamsPanel({ setup, onSetup, item, onUpdateItem, onCropChange, 
               <button
                 key={p.count}
                 className={activePreset?.count === p.count ? 'on' : ''}
+                disabled={setup.spacing === 'gap'}
                 onClick={() => patch({ grid: { cols: p.cols, rows: p.rows } })}
               >
                 {p.count}
@@ -72,7 +74,9 @@ export function ParamsPanel({ setup, onSetup, item, onUpdateItem, onCropChange, 
             </button>
           </div>
           <div className="hint-line">
-            当前 {setup.grid.cols} 列 × {setup.grid.rows} 行，每页 {setup.grid.cols * setup.grid.rows} 张
+            {setup.spacing === 'gap'
+              ? '按格间距模式自动装箱：每页放几张由发票实际尺寸决定，裁剪或缩小后剩余空间会继续放下一张'
+              : `当前 ${setup.grid.cols} 列 × ${setup.grid.rows} 行，每页 ${setup.grid.cols * setup.grid.rows} 张`}
           </div>
         </section>
 
@@ -132,7 +136,16 @@ export function ParamsPanel({ setup, onSetup, item, onUpdateItem, onCropChange, 
               disabled={setup.scaleMode !== 'scale'}
               onChange={(e) => patch({ globalScale: Number(e.target.value) })}
             />
-            <b>{setup.globalScale}%</b>
+            <Num
+              label=""
+              value={Math.round(setup.globalScale)}
+              onChange={(v) => patch({ globalScale: v })}
+              min={50}
+              max={150}
+              step={1}
+              suffix="%"
+              disabled={setup.scaleMode !== 'scale'}
+            />
           </div>
           <div className="scale-presets">
             {[50, 60, 70, 80, 90, 100].map((preset) => (
@@ -189,7 +202,15 @@ export function ParamsPanel({ setup, onSetup, item, onUpdateItem, onCropChange, 
                 value={Math.round(item.scale * 100)}
                 onChange={(e) => onUpdateItem({ scale: Number(e.target.value) / 100 })}
               />
-              <b>{Math.round(item.scale * 100)}%</b>
+              <Num
+                label=""
+                value={Math.round(item.scale * 100)}
+                onChange={(v) => onUpdateItem({ scale: v / 100 })}
+                min={50}
+                max={150}
+                step={1}
+                suffix="%"
+              />
             </div>
             <h4 className="mt">裁切框</h4>
             <div className="grid2">
@@ -198,6 +219,9 @@ export function ParamsPanel({ setup, onSetup, item, onUpdateItem, onCropChange, 
               <Num label="宽" value={item.crop.w} onChange={(v) => onCropChange({ w: v })} max={item.pageSize.w} />
               <Num label="高" value={item.crop.h} onChange={(v) => onCropChange({ h: v })} max={item.pageSize.h} />
             </div>
+            <button className="btn block" onClick={onVisualCrop}>
+              框选裁剪（可视化）
+            </button>
             <button className="btn ghost block" onClick={onResetCrop}>
               重新检测票面边界
             </button>
@@ -217,6 +241,8 @@ function Num({
   min = 0,
   max = 40,
   step = 0.5,
+  suffix = 'mm',
+  disabled = false,
 }: {
   label: string;
   value: number;
@@ -224,23 +250,26 @@ function Num({
   min?: number;
   max?: number;
   step?: number;
+  suffix?: string;
+  disabled?: boolean;
 }) {
   return (
-    <label className="num">
-      <span>{label}</span>
+    <label className={`num${suffix === '%' ? ' num-pct' : ''}${disabled ? ' disabled' : ''}`}>
+      {label !== '' && <span>{label}</span>}
       <input
         type="number"
         value={Number.isFinite(value) ? value : 0}
         min={min}
         max={max}
         step={step}
+        disabled={disabled}
         onChange={(e) => {
           const v = Number(e.target.value);
           if (Number.isNaN(v)) return;
           onChange(Math.min(max, Math.max(min, v)));
         }}
       />
-      <i>mm</i>
+      <i>{suffix}</i>
     </label>
   );
 }

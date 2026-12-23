@@ -213,9 +213,18 @@ function naturalSize(
   return { w: src.w * k, h: src.h * k };
 }
 
+/** 装箱过程中的临时行：记录已放发票、行内总宽、行高（取行内最高） */
+interface PackRow {
+  entries: { item: InvoiceItem; w: number; h: number; shrunk: boolean }[];
+  width: number;
+  height: number;
+}
+
 /**
- * 按格间距排布：发票保持自身尺寸，行内依次排列并严格保留设定的水平间距，
- * 行与行之间保留垂直间距；仅在超出纸面可用区时整行/整页等比收窄。
+ * 按格间距排布（流式装箱）：发票保持自身尺寸依次排列，
+ * 行内剩余宽度放得下就直接继续放——发票被裁剪或缩小后，
+ * 腾出的空间会被后续发票利用；行放不下换新行，页放不下开新页。
+ * 每页张数由发票实际尺寸决定（常见 1~4 张），不再固定 rows×cols。
  */
 function computeGapLayout(
   items: InvoiceItem[],
@@ -226,89 +235,102 @@ function computeGapLayout(
   const m = setup.margin;
   const availW = setup.paper.w - m.l - m.r;
   const availH = setup.paper.h - m.t - m.b;
-  const perPage = Math.max(1, grid.cols * grid.rows);
+  const EPS = 0.5; // 浮点比较容差 mm
 
   const pages: LayoutPage[] = [];
-  let overflowCount = 0;
+  let rows: PackRow[] = [];
+  let shrunkCount = 0;
 
-  for (let start = 0; start < items.length; start += perPage) {
-    const slice = items.slice(start, start + perPage);
+  /** 把已装箱的行落成一页，清空状态继续装下一页 */
+  const flush = () => {
+    if (rows.length === 0) return;
     const pageIndex = pages.length;
-
-    const rows: InvoiceItem[][] = [];
-    for (let i = 0; i < slice.length; i += grid.cols) {
-      rows.push(slice.slice(i, i + grid.cols));
-    }
-
-    const measured = rows.map((row, rowIndex) =>
-      row.map((item) => {
-        const size = naturalSize(item, setup, availW, rows[rowIndex].length);
-        return { item, w: size.w, h: size.h };
-      }),
-    );
-
-    // 行内横向超宽：整行等比收窄，格间距保持原值
-    let overflow = false;
-    for (const row of measured) {
-      const gaps = setup.gap.x * Math.max(0, row.length - 1);
-      const total = row.reduce((s, e) => s + e.w, 0);
-      if (total + gaps > availW && total > 0) {
-        const k = Math.max(0.05, (availW - gaps) / total);
-        for (const e of row) {
-          e.w *= k;
-          e.h *= k;
-        }
-        overflow = true;
-      }
-    }
-
-    // 纵向超高：整页等比收窄
-    const rowHeights = measured.map((row) => Math.max(0, ...row.map((e) => e.h)));
-    const vGaps = setup.gap.y * Math.max(0, rows.length - 1);
-    const totalH = rowHeights.reduce((s, h) => s + h, 0);
-    const ky = totalH + vGaps > availH && totalH > 0 ? Math.max(0.05, (availH - vGaps) / totalH) : 1;
-    if (ky < 1) overflow = true;
-
     const placedList: PlacedInvoice[] = [];
-    let y = m.t;
     let slot = 0;
-    measured.forEach((row, rowIndex) => {
+    let y = m.t;
+    for (const row of rows) {
       let x = m.l;
-      for (const e of row) {
-        const w = round2(e.w * ky);
-        const h = round2(e.h * ky);
+      for (const e of row.entries) {
         placedList.push({
           itemId: e.item.id,
           page: pageIndex,
           slot: slot++,
           x: round2(x),
           y: round2(y),
-          w,
-          h,
-          overflow,
+          w: round2(e.w),
+          h: round2(e.h),
+          overflow: e.shrunk,
         });
-        x += w + setup.gap.x;
+        x += e.w + setup.gap.x;
       }
-      y += round2(rowHeights[rowIndex] * ky) + setup.gap.y;
-    });
-
-    if (overflow) overflowCount += placedList.length;
+      y += row.height + setup.gap.y;
+    }
     pages.push({ index: pageIndex, items: placedList });
+    rows = [];
+  };
+
+  for (const item of items) {
+    let w: number;
+    let h: number;
+    let shrunk = false;
+
+    if (setup.scaleMode === 'fill-width') {
+      // 流式模式下"铺满"语义：占满可用宽，独占一行
+      w = availW;
+      h = item.crop.w > 0 ? (item.crop.h * availW) / item.crop.w : availH;
+    } else {
+      const size = naturalSize(item, setup, availW, 1);
+      w = size.w;
+      h = size.h;
+    }
+
+    // 单张比可用区还宽/还高：等比收窄到能放进一个空页
+    if (w > availW && w > 0) {
+      const k = availW / w;
+      w *= k;
+      h *= k;
+      shrunk = true;
+    }
+    if (h > availH && h > 0) {
+      const k = availH / h;
+      w *= k;
+      h *= k;
+      shrunk = true;
+    }
+    if (shrunk) shrunkCount++;
+
+    // 1) 追加到当前行：行内剩余宽度够放（严格保留格间距）
+    const last = rows[rows.length - 1];
+    if (last && last.width + setup.gap.x + w <= availW + EPS) {
+      last.entries.push({ item, w, h, shrunk });
+      last.width += setup.gap.x + w;
+      last.height = Math.max(last.height, h);
+      continue;
+    }
+
+    // 2) 换新行：整页已有高度 + 新行高不超过可用高
+    const usedH = rows.reduce((s, r) => s + r.height, 0) + setup.gap.y * Math.max(0, rows.length - 1);
+    if (rows.length === 0 || usedH + setup.gap.y + h <= availH + EPS) {
+      rows.push({ entries: [{ item, w, h, shrunk }], width: w, height: h });
+      continue;
+    }
+
+    // 3) 页面剩余高度不够：结束当前页，本张成为新页第一行
+    flush();
+    rows.push({ entries: [{ item, w, h, shrunk }], width: w, height: h });
+  }
+  flush();
+
+  if (shrunkCount > 0) {
+    warnings.push(`${shrunkCount} 张超出纸面可用区，已等比收窄；可调小缩放或间距`);
   }
 
-  const pageCount = Math.max(1, pages.length);
-  const filled: LayoutPage[] = Array.from(
-    { length: pageCount },
-    (_, i) => pages[i] ?? { index: i, items: [] },
-  );
-  if (overflowCount > 0) {
-    warnings.push(`${overflowCount} 张超出纸面可用区，已等比收窄；可调小缩放或间距`);
-  }
+  const avgPerPage = items.length > 0 ? Math.max(1, Math.round(items.length / Math.max(1, pages.length))) : 1;
 
   return {
-    pages: filled,
-    pageCount,
-    perPage,
+    pages: pages.length > 0 ? pages : [{ index: 0, items: [] }],
+    pageCount: Math.max(1, pages.length),
+    perPage: avgPerPage,
     cellW: round2(grid.cellW),
     cellH: round2(grid.cellH),
     warnings,

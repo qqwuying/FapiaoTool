@@ -73,10 +73,10 @@ export function A4Preview({
     <section className="pane pane-preview">
       <div className="preview-bar">
         <span className="muted">
-          共 {layout.pageCount} 页 · 每页 {layout.perPage} 张 ·{' '}
+          共 {layout.pageCount} 页 ·{' '}
           {setup.spacing === 'gap'
-            ? `格间距 水平 ${setup.gap.x} / 垂直 ${setup.gap.y} mm`
-            : `格宽 ${layout.cellW.toFixed(1)} × 格高 ${layout.cellH.toFixed(1)} mm`}
+            ? `按格间距装箱（约 ${layout.perPage} 张/页）· 水平 ${setup.gap.x} / 垂直 ${setup.gap.y} mm`
+            : `每页 ${setup.grid.cols} × ${setup.grid.rows} = ${setup.grid.cols * setup.grid.rows} 张 · 格宽 ${layout.cellW.toFixed(1)} × 格高 ${layout.cellH.toFixed(1)} mm`}
         </span>
       </div>
       <div className="preview-scroll" ref={scrollRef}>

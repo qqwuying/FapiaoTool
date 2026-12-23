@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { A4Preview } from './components/A4Preview';
+import { CropDialog } from './components/CropDialog';
 import { ExportDialog } from './components/ExportDialog';
 import { InvoiceList } from './components/InvoiceList';
 import { ParamsPanel } from './components/ParamsPanel';
@@ -43,6 +44,8 @@ export default function App() {
   const [focus, setFocus] = useState({ page: 0, token: 0 });
   const [printOpen, setPrintOpen] = useState(false);
   const [printBytes, setPrintBytes] = useState<Uint8Array | null>(null);
+  /** 正在可视化裁剪的发票 id */
+  const [cropTargetId, setCropTargetId] = useState<string | null>(null);
 
   const sourcesRef = useRef(new Map<string, { name: string; bytes: Uint8Array }>());
   const docsRef = useRef(new Map<string, PdfDoc>());
@@ -54,6 +57,10 @@ export default function App() {
   const layout = useMemo(() => computeLayout(items, setup), [items, setup]);
   const total = useMemo(() => sumAmount(items), [items]);
   const selected = useMemo(() => items.find((it) => it.id === selectedId) ?? null, [items, selectedId]);
+  const cropTarget = useMemo(
+    () => items.find((it) => it.id === cropTargetId) ?? null,
+    [items, cropTargetId],
+  );
 
   useEffect(() => {
     if (!toast) return;
@@ -256,6 +263,31 @@ export default function App() {
     setBusy(null);
   }, [selected]);
 
+  /** 保存可视化裁剪结果：更新裁切框 + 重渲染该张位图 */
+  const applyManualCrop = useCallback(
+    async (id: string, rect: Rect) => {
+      const item = items.find((it) => it.id === id);
+      if (!item) return;
+      setCropTargetId(null);
+      const doc = docsRef.current.get(item.sourceId);
+      if (!doc) return;
+      const bitmap = await renderCroppedBitmap(doc, item.pageIndex, rect, item.pageSize);
+      bitmapsRef.current.set(id, bitmap);
+      setItems((prev) =>
+        prev.map((it) => (it.id === id ? { ...it, crop: rect, cropMode: 'manual' } : it)),
+      );
+      setBitmapVersion((v) => v + 1);
+      setToast({ text: '已保存手动裁剪', kind: 'ok' });
+    },
+    [items],
+  );
+
+  /** 打开某张发票的可视化裁剪弹窗 */
+  const openCropDialog = useCallback((id: string) => {
+    setSelectedId(id);
+    setCropTargetId(id);
+  }, []);
+
   const makePdf = useCallback(async () => {
     const sources = new Map<string, Uint8Array>();
     sourcesRef.current.forEach((v, k) => sources.set(k, v.bytes));
@@ -335,15 +367,20 @@ export default function App() {
     return () => off?.();
   }, []);
 
-  /** 点左侧列表：选中并把预览滚到它所在的 A4 页 */
+  /** 点左侧列表：选中并把预览滚到它所在的 A4 页（页码从布局结果里查，流式装箱每页张数不固定） */
   const focusItem = useCallback(
     (id: string) => {
       setSelectedId(id);
-      const index = items.findIndex((it) => it.id === id);
-      const page = index < 0 ? 0 : Math.floor(index / Math.max(1, layout.perPage));
+      let page = 0;
+      for (const p of layout.pages) {
+        if (p.items.some((pl) => pl.itemId === id)) {
+          page = p.index;
+          break;
+        }
+      }
       setFocus((prev) => ({ page, token: prev.token + 1 }));
     },
-    [items, layout.perPage],
+    [layout.pages],
   );
 
   return (
@@ -403,6 +440,7 @@ export default function App() {
           onSelect={focusItem}
           onDelete={deleteItem}
           onMove={moveItem}
+          onCrop={openCropDialog}
         />
         <A4Preview
           layout={layout}
@@ -426,6 +464,7 @@ export default function App() {
           }}
           onCropChange={changeCrop}
           onResetCrop={resetCrop}
+          onVisualCrop={() => selected && openCropDialog(selected.id)}
           warnings={layout.warnings}
         />
       </main>
@@ -477,6 +516,15 @@ export default function App() {
           bytes={printBytes}
           defaultName={`发票打印_${stamp()}.pdf`}
           onClose={() => setPrintOpen(false)}
+        />
+      )}
+
+      {cropTarget && cropTargetId && (
+        <CropDialog
+          item={cropTarget}
+          doc={docsRef.current.get(cropTarget.sourceId)!}
+          onCancel={() => setCropTargetId(null)}
+          onSave={(rect) => applyManualCrop(cropTargetId, rect)}
         />
       )}
 

@@ -129,9 +129,46 @@ export async function run(): Promise<{ checks: Check[]; pdf: Uint8Array }> {
   const b0 = sideBySide.pages[0].items[0];
   const b1 = sideBySide.pages[0].items[1];
   check(
-    '间距模式：同行超宽时等比收窄，间距仍保持 4 mm',
-    Math.abs(b1.x - (b0.x + b0.w + 4)) < 0.01 && Math.abs(b0.w - (206 - 4) / 2) < 0.01,
-    `w=${b0.w} x1=${b1.x} 期望 x1=${(b0.x + b0.w + 4).toFixed(2)}`,
+    '间距模式：行内放不下自动换行，保持原始尺寸不硬挤',
+    b0.w === 180 && b1.x === 2 && Math.abs(b1.y - (2 + 95 + 6)) < 0.01 && sideBySide.pageCount === 1,
+    `w=${b0.w} y1=${b1.y} 期望=${(2 + 95 + 6).toFixed(2)}`,
+  );
+
+  // 流式装箱：缩小后的发票腾出的空间能被后续发票利用
+  // 90×47 的小票在 70% 缩放下是 63×32.9；A4 可用区 206×287 一行能放 3 张
+  const smallItems: InvoiceItem[] = items.slice(0, 4).map((it, i) => ({
+    ...it,
+    id: `sm${i}`,
+    crop: { x: 10, y: 10, w: 90, h: 47 },
+  }));
+  const packed = computeLayout(smallItems, { ...gapSetup, globalScale: 70 });
+  check(
+    '流式装箱：4 张缩小发票按剩余空间装进 1 页（3+1）',
+    packed.pageCount === 1 && packed.pages[0].items.length === 4,
+    `pages=${packed.pageCount} 首页=${packed.pages[0].items.length} 张`,
+  );
+  const pk = packed.pages[0].items;
+  check(
+    '流式装箱：第 3 张紧跟第 2 张之后（间距严格 4 mm）',
+    Math.abs(pk[1].x - (pk[0].x + pk[0].w + 4)) < 0.01 && Math.abs(pk[2].x - (pk[1].x + pk[1].w + 4)) < 0.01,
+    `x=${pk.map((e) => e.x).join(',')}`,
+  );
+  check(
+    '流式装箱：第 4 张换行到第二行（行距严格 6 mm）',
+    Math.abs(pk[3].y - (pk[0].y + pk[0].h + 6)) < 0.01 && pk[3].x === 2,
+    `y3=${pk[3].y} 期望=${(pk[0].y + pk[0].h + 6).toFixed(2)}`,
+  );
+
+  // 裁剪腾出空间：一张大票手动裁小后，同页能塞进更多张
+  const before = computeLayout(items.slice(0, 1), { ...gapSetup, globalScale: 70 });
+  const cropped = computeLayout(
+    items.slice(0, 1).map((it) => ({ ...it, id: 'c0', crop: { x: 0, y: 0, w: 90, h: 47 } })),
+    { ...gapSetup, globalScale: 70 },
+  );
+  check(
+    '流式装箱：裁剪后单张占位变小',
+    cropped.pages[0].items[0].w < before.pages[0].items[0].w,
+    `裁前=${before.pages[0].items[0].w} 裁后=${cropped.pages[0].items[0].w}`,
   );
 
   // 归组：火车票连续且排在最前

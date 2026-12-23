@@ -1,7 +1,7 @@
 {
   "name": "fapiao-tool",
   "productName": "FapiaoTool",
-  "version": "0.2.3",
+  "version": "0.2.6",
   "author": "Ljw",
   "description": "发票裁切拼版与 A4 排版打印工具",
   "private": true,

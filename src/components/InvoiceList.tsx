@@ -9,9 +9,10 @@ interface Props {
   onSelect: (id: string) => void;
   onDelete: (id: string) => void;
   onMove: (fromId: string, toId: string) => void;
+  onCrop: (id: string) => void;
 }
 
-export function InvoiceList({ items, selectedId, bitmaps, bitmapVersion, onSelect, onDelete, onMove }: Props) {
+export function InvoiceList({ items, selectedId, bitmaps, bitmapVersion, onSelect, onDelete, onMove, onCrop }: Props) {
   const dragId = useRef<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
 
@@ -74,6 +75,16 @@ export function InvoiceList({ items, selectedId, bitmaps, bitmapVersion, onSelec
                 </span>
               </div>
             </div>
+            <button
+              className={`icon-btn${item.cropMode === 'manual' ? ' marked' : ''}`}
+              title={item.cropMode === 'manual' ? '手动裁剪（已裁剪）' : '框选裁剪'}
+              onClick={(e) => {
+                e.stopPropagation();
+                onCrop(item.id);
+              }}
+            >
+              ⌗
+            </button>
             <button
               className="icon-btn"
               title="移除"
