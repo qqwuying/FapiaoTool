@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="build/icon.png" width="120" alt="FapiaoTool" />
-</p>
+![FapiaoTool](build/icon-readme.png)
 
 <h1 align="center">FapiaoTool · 发票裁切拼版打印工具</h1>
 
