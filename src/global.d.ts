@@ -24,6 +24,23 @@ export interface ChooseFolderResult {
   path?: string;
 }
 
+/** 检查更新的结果（数据来自 GitHub 最新 Release） */
+export interface UpdateCheckResult {
+  ok: boolean;
+  /** 当前安装的版本 */
+  current?: string;
+  /** 最新版本的版本号（已去掉 v 前缀） */
+  latest?: string;
+  /** Release 标题 */
+  name?: string;
+  /** Release 说明原文，作为变更内容展示 */
+  notes?: string;
+  /** Release 页面地址，用于"前往下载" */
+  url?: string;
+  publishedAt?: string;
+  message?: string;
+}
+
 declare global {
   /** 由 vite 注入的应用版本号 */
   const __APP_VERSION__: string;
@@ -52,6 +69,10 @@ declare global {
       chooseFolder: () => Promise<ChooseFolderResult>;
       getPaths: () => Promise<{ downloads: string; documents: string }>;
       openFile: (filePath: string) => Promise<SaveResult>;
+      /** 检查是否有新版本（读 GitHub 最新 Release） */
+      checkUpdate: () => Promise<UpdateCheckResult>;
+      /** 用系统浏览器打开链接 */
+      openExternal: (url: string) => Promise<{ ok: boolean; message?: string }>;
       platform: string;
     };
   }

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, protocol, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, protocol, Menu, net } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 
@@ -206,6 +206,55 @@ ipcMain.handle('app:chooseFolder', async () => {
 ipcMain.handle('app:openFile', async (_event, filePath) => {
   const err = await shell.openPath(filePath);
   return err ? { ok: false, message: err } : { ok: true };
+});
+
+/**
+ * 检查更新：读 GitHub 最新正式 Release。
+ * 变更内容直接用 Release 说明（body），保证与应用商店/仓库里的发布说明一致。
+ * 用 net.fetch 而不是 Node 的 fetch，前者走 Chromium 网络栈，能沿用系统代理设置。
+ */
+ipcMain.handle('app:checkUpdate', async () => {
+  const repo = 'qqwuying/FapiaoTool';
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await net.fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'FapiaoTool-UpdateCheck',
+      },
+      signal: ctrl.signal,
+    });
+    if (!res.ok) {
+      return {
+        ok: false,
+        message: res.status === 404 ? '尚未发布任何版本' : `GitHub 返回 ${res.status}`,
+      };
+    }
+    const data = await res.json();
+    return {
+      ok: true,
+      current: app.getVersion(),
+      latest: String(data.tag_name || '').replace(/^v/i, ''),
+      name: typeof data.name === 'string' ? data.name : '',
+      notes: typeof data.body === 'string' ? data.body : '',
+      url: data.html_url || `https://github.com/${repo}/releases/latest`,
+      publishedAt: data.published_at || '',
+    };
+  } catch (err) {
+    const aborted = err && err.name === 'AbortError';
+    return { ok: false, message: aborted ? '请求超时，请检查网络' : String((err && err.message) || err) };
+  } finally {
+    clearTimeout(timer);
+  }
+});
+
+/** 用系统浏览器打开外部链接（更新提示里的"前往下载"） */
+ipcMain.handle('app:openExternal', async (_event, url) => {
+  const target = String(url || '');
+  if (!/^https?:\/\//i.test(target)) return { ok: false, message: '无效链接' };
+  await shell.openExternal(target);
+  return { ok: true };
 });
 
 /**

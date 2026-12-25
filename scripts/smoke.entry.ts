@@ -2,6 +2,7 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { detectContentBox } from '../src/core/crop';
 import { buildPdf } from '../src/core/export';
 import { computeLayout, footerText, groupInvoices, measureGrid } from '../src/core/layout';
+import { compareVersions, plainNotes } from '../src/core/update';
 import type { InvoiceItem, PageSetup } from '../src/core/types';
 
 const PT = 72 / 25.4;
@@ -197,6 +198,20 @@ export async function run(): Promise<{ checks: Check[]; pdf: Uint8Array }> {
   });
   const head = new TextDecoder().decode(pdf.slice(0, 5));
   check('导出：产出合法 PDF', head === '%PDF-', `head=${head} size=${pdf.length}`);
+
+  // ---------- 检查更新 ----------
+  check('版本比较：0.2.10 大于 0.2.9', compareVersions('0.2.10', '0.2.9') === 1);
+  check('版本比较：v 前缀与相同版本判等', compareVersions('v0.2.8', '0.2.8') === 0);
+  check('版本比较：旧版本返回 -1', compareVersions('0.2.7', '0.2.8') === -1);
+
+  const notes = plainNotes(
+    '## 修复\n\n- **导出**：`embedPage` 丢章\n\n| 平台 | 文件 |\n| --- | --- |\n| macOS | a.dmg |\n',
+  );
+  check(
+    '变更内容清洗：去掉标记并保留条目',
+    notes.includes('修复') && notes.includes('• 导出：embedPage 丢章') && notes.includes('macOS   a.dmg'),
+    JSON.stringify(notes),
+  );
 
   return { checks, pdf };
 }

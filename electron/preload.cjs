@@ -13,5 +13,7 @@ contextBridge.exposeInMainWorld('fapiao', {
   chooseFolder: () => ipcRenderer.invoke('app:chooseFolder'),
   getPaths: () => ipcRenderer.invoke('app:getPaths'),
   openFile: (filePath) => ipcRenderer.invoke('app:openFile', filePath),
+  checkUpdate: () => ipcRenderer.invoke('app:checkUpdate'),
+  openExternal: (url) => ipcRenderer.invoke('app:openExternal', url),
   platform: process.platform,
 });

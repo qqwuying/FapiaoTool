@@ -6,9 +6,11 @@ import { InvoiceList } from './components/InvoiceList';
 import { ParamsPanel } from './components/ParamsPanel';
 import { PrintPreviewDialog } from './components/PrintPreviewDialog';
 import { SettingsDialog } from './components/SettingsDialog';
+import { UpdateDialog } from './components/UpdateDialog';
 import { buildPdf } from './core/export';
 import { computeLayout, groupInvoices, sumAmount } from './core/layout';
 import { loadSettings, resolveTheme, saveSettings, type AppSettings } from './core/settings';
+import { compareVersions, type UpdateInfo } from './core/update';
 import type { InvoiceItem, PageSetup, Rect } from './core/types';
 import { detectCrop, extractMeta, openSource, renderCroppedBitmap, type PdfDoc } from './render/pdf';
 
@@ -46,6 +48,12 @@ export default function App() {
   const [printBytes, setPrintBytes] = useState<Uint8Array | null>(null);
   /** 正在可视化裁剪的发票 id */
   const [cropTargetId, setCropTargetId] = useState<string | null>(null);
+  /** 检查更新：发现的新版本 */
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [checkState, setCheckState] = useState<{
+    status: 'idle' | 'checking' | 'latest' | 'error';
+    message?: string;
+  }>({ status: 'idle' });
 
   const sourcesRef = useRef(new Map<string, { name: string; bytes: Uint8Array }>());
   const docsRef = useRef(new Map<string, PdfDoc>());
@@ -71,6 +79,65 @@ export default function App() {
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
     setSettings((prev) => ({ ...prev, ...patch }));
   }, []);
+
+  /** 检查更新：manual 为手动触发（失败/已最新时给出提示），自动检查静默失败 */
+  const checkUpdate = useCallback(async (manual: boolean) => {
+    const bridge = window.fapiao;
+    if (!bridge?.checkUpdate) {
+      if (manual) setToast({ text: '当前环境不支持检查更新', kind: 'err' });
+      return;
+    }
+    setCheckState({ status: 'checking' });
+    try {
+      const res = await bridge.checkUpdate();
+      try {
+        localStorage.setItem('fapiao.update.lastCheck', String(Date.now()));
+      } catch {
+        // 存储不可用不影响检查本身
+      }
+      if (!res.ok) {
+        const msg = res.message || '网络不可用';
+        setCheckState({ status: 'error', message: msg });
+        if (manual) setToast({ text: `检查更新失败：${msg}`, kind: 'err' });
+        return;
+      }
+      const current = res.current || __APP_VERSION__;
+      const latest = res.latest || '';
+      if (latest && compareVersions(latest, current) > 0) {
+        setCheckState({ status: 'idle' });
+        setUpdateInfo({
+          current,
+          latest,
+          name: res.name,
+          notes: res.notes || '',
+          url: res.url || 'https://github.com/qqwuying/FapiaoTool/releases/latest',
+          publishedAt: res.publishedAt,
+        });
+      } else {
+        setCheckState({ status: 'latest' });
+        if (manual) setToast({ text: `已是最新版本（v${current}）`, kind: 'ok' });
+      }
+    } catch (err) {
+      setCheckState({ status: 'error', message: message(err) });
+      if (manual) setToast({ text: `检查更新失败：${message(err)}`, kind: 'err' });
+    }
+  }, []);
+
+  /** 启动后延迟静默检查一次；24 小时内不重复，可在设置里关闭 */
+  const autoChecked = useRef(false);
+  useEffect(() => {
+    if (!settings.updateCheck || autoChecked.current) return;
+    autoChecked.current = true;
+    let last = 0;
+    try {
+      last = Number(localStorage.getItem('fapiao.update.lastCheck') || 0);
+    } catch {
+      last = 0;
+    }
+    if (Date.now() - last < 24 * 60 * 60 * 1000) return;
+    const timer = window.setTimeout(() => void checkUpdate(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [settings.updateCheck, checkUpdate]);
 
   /** 标记运行平台，顶栏留白按平台区分（macOS 需要给红绿灯让位） */
   useEffect(() => {
@@ -528,12 +595,17 @@ export default function App() {
         />
       )}
 
+      {updateInfo && <UpdateDialog info={updateInfo} onClose={() => setUpdateInfo(null)} />}
+
       {showSettings && (
         <SettingsDialog
           settings={settings}
           onChange={updateSettings}
           onClose={() => setShowSettings(false)}
           version={__APP_VERSION__}
+          onCheckUpdate={() => void checkUpdate(true)}
+          checkStatus={checkState.status}
+          checkMessage={checkState.message}
         />
       )}
     </div>

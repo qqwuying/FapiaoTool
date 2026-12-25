@@ -11,6 +11,8 @@ export interface AppSettings {
   saveDir: string;
   /** 导出成功后提示"是否打开文件" */
   openAfterExport: boolean;
+  /** 启动时检查新版本并提醒 */
+  updateCheck: boolean;
 }
 
 const KEY = 'fapiao.settings.v1';
@@ -20,6 +22,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   lastScale: 70,
   saveDir: '',
   openAfterExport: true,
+  updateCheck: true,
 };
 
 export const THEME_LABEL: Record<ThemeMode, string> = {
@@ -56,6 +59,7 @@ function normalize(input: AppSettings): AppSettings {
     lastScale: scale,
     saveDir: typeof input.saveDir === 'string' ? input.saveDir : '',
     openAfterExport: input.openAfterExport !== false,
+    updateCheck: input.updateCheck !== false,
   };
 }
 

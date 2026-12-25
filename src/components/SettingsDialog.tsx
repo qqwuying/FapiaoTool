@@ -6,9 +6,22 @@ interface Props {
   onChange: (patch: Partial<AppSettings>) => void;
   onClose: () => void;
   version: string;
+  /** 手动检查更新 */
+  onCheckUpdate: () => void;
+  /** 检查状态，用于在面板上回显结果 */
+  checkStatus: 'idle' | 'checking' | 'latest' | 'error';
+  checkMessage?: string;
 }
 
-export function SettingsDialog({ settings, onChange, onClose, version }: Props) {
+export function SettingsDialog({
+  settings,
+  onChange,
+  onClose,
+  version,
+  onCheckUpdate,
+  checkStatus,
+  checkMessage,
+}: Props) {
   const [picking, setPicking] = useState(false);
 
   const pickFolder = async () => {
@@ -64,6 +77,32 @@ export function SettingsDialog({ settings, onChange, onClose, version }: Props) 
                 </button>
               ))}
             </div>
+          </section>
+
+          <section className="group">
+            <h4>更新</h4>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={settings.updateCheck}
+                onChange={(e) => onChange({ updateCheck: e.target.checked })}
+              />
+              <span>启动时检查新版本并提醒</span>
+            </label>
+            <div className="dir-row">
+              <div className="dir-text">当前版本 {version}</div>
+              <button
+                className="btn ghost small"
+                onClick={onCheckUpdate}
+                disabled={checkStatus === 'checking'}
+              >
+                {checkStatus === 'checking' ? '检查中…' : '检查更新'}
+              </button>
+            </div>
+            {checkStatus === 'latest' && <div className="hint-line ok">已是最新版本</div>}
+            {checkStatus === 'error' && (
+              <div className="hint-line warn">检查失败：{checkMessage || '网络不可用'}</div>
+            )}
           </section>
 
           <section className="group">
