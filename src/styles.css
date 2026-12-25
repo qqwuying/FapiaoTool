@@ -616,6 +616,11 @@ select {
 
 /* ===== 新版本提醒 ===== */
 
+/* 更新弹窗可能叠在设置弹窗之上（在设置里点检查更新时），层级要高一层 */
+.update-backdrop {
+  z-index: 50;
+}
+
 .update-modal {
   width: 520px;
 }

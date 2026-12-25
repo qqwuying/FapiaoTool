@@ -20,7 +20,7 @@ export function UpdateDialog({ info, onClose }: Props) {
   };
 
   return (
-    <div className="modal-backdrop" onMouseDown={onClose}>
+    <div className="modal-backdrop update-backdrop" onMouseDown={onClose}>
       <div className="modal update-modal" onMouseDown={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <b>发现新版本</b>

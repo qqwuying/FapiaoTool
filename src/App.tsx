@@ -595,8 +595,6 @@ export default function App() {
         />
       )}
 
-      {updateInfo && <UpdateDialog info={updateInfo} onClose={() => setUpdateInfo(null)} />}
-
       {showSettings && (
         <SettingsDialog
           settings={settings}
@@ -608,6 +606,9 @@ export default function App() {
           checkMessage={checkState.message}
         />
       )}
+
+      {/* 更新弹窗必须排在设置弹窗之后，否则会被设置面板盖住 */}
+      {updateInfo && <UpdateDialog info={updateInfo} onClose={() => setUpdateInfo(null)} />}
     </div>
   );
 }
