@@ -48,23 +48,6 @@ export function SettingsDialog({
 
         <div className="modal-body">
           <section className="group">
-            <h4>关于</h4>
-            <div className="about-row">
-              <span className="about-logo">票</span>
-              <div>
-                <b>FapiaoTool</b>
-                <div className="hint-line">版本 {version}</div>
-              </div>
-            </div>
-            <div className="about-note">
-              发票裁切拼版与 A4 排版打印工具。
-              <br />
-              本软件由 <b>Ljw</b> 设计与开发，版权归 Ljw 所有（© {new Date().getFullYear()} Ljw）。
-              仅供个人报销整理使用，不对票据内容做任何修改。
-            </div>
-          </section>
-
-          <section className="group">
             <h4>外观</h4>
             <div className="seg seg-wide">
               {(Object.keys(THEME_LABEL) as ThemeMode[]).map((mode) => (
@@ -136,6 +119,34 @@ export function SettingsDialog({
           <section className="group">
             <h4>缩放</h4>
             <div className="hint-line">下次启动沿用上次选择的全局缩放比例（当前 {settings.lastScale}%）。</div>
+          </section>
+
+          <section className="group">
+            <h4>关于</h4>
+            <div className="about-row">
+              <span className="about-logo">票</span>
+              <div>
+                <b>FapiaoTool</b>
+                <div className="hint-line">版本 {version}</div>
+              </div>
+            </div>
+            <div className="about-note">
+              发票裁切拼版与 A4 排版打印工具，供个人报销整理使用。
+              <br />
+              作者 <b>Ljw</b> · 版权所有 © {new Date().getFullYear()} Ljw
+            </div>
+            <div className="about-note about-legal">
+              <b>使用许可</b>
+              <br />
+              本软件免费提供，<b>仅限个人非商业用途使用</b>。严禁将本软件用于任何商业用途，包括但不限于
+              以本软件提供付费服务、捆绑销售、企业内部经营使用，或与商业活动相关的其他任何场景。
+            </div>
+            <div className="about-note about-legal">
+              <b>免责声明</b>
+              <br />
+              本软件仅对 PDF 页面进行裁切、缩放与排版，不修改、不伪造任何票据内容。
+              使用者应自行确保所处理票据的真实性与合法性，因使用本软件产生的一切后果由使用者自行承担。
+            </div>
           </section>
         </div>
 
