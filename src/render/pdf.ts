@@ -24,16 +24,17 @@ function assetUrl(dir: string): string {
 
 /**
  * 统一的渲染参数。
- * 电子发票的专用章是页面注释（Annots 里的 Stamp），不属于页面内容流，
- * pdf.js 默认不画注释；只有开启 annotationMode 才会把注释外观绘进 canvas，
- * 否则自动裁剪与缩略图里都看不到章。
+ * 电子发票的专用章是页面注释（Annots 里的 Stamp），不属于页面内容流。
+ * pdf.js 的 render 默认 annotationMode 就是 ENABLE，注释会直接绘进主画布；
+ * 这里显式声明以免默认值变动。注意不要传 annotationCanvasMap：
+ * 一旦提供该 Map，带独立画布的注释会被画到副画布上且不会合成回主画布，
+ * 结果就是主界面预览里看不到章。
  */
 function renderParams(canvasContext: CanvasRenderingContext2D, viewport: pdfjs.PageViewport) {
   return {
     canvasContext,
     viewport,
     annotationMode: pdfjs.AnnotationMode.ENABLE,
-    annotationCanvasMap: new Map(),
   };
 }
 
