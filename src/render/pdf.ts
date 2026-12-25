@@ -22,6 +22,21 @@ function assetUrl(dir: string): string {
   return new URL(`./${dir}/`, document.baseURI).href;
 }
 
+/**
+ * 统一的渲染参数。
+ * 电子发票的专用章是页面注释（Annots 里的 Stamp），不属于页面内容流，
+ * pdf.js 默认不画注释；只有开启 annotationMode 才会把注释外观绘进 canvas，
+ * 否则自动裁剪与缩略图里都看不到章。
+ */
+function renderParams(canvasContext: CanvasRenderingContext2D, viewport: pdfjs.PageViewport) {
+  return {
+    canvasContext,
+    viewport,
+    annotationMode: pdfjs.AnnotationMode.ENABLE,
+    annotationCanvasMap: new Map(),
+  };
+}
+
 export async function openSource(bytes: Uint8Array): Promise<OpenedSource> {
   const doc = await pdfjs.getDocument({
     // pdf.js 会把 data 的 ArrayBuffer 转移给 worker，调用方的视图随之失效（byteLength 归零）。
@@ -58,7 +73,7 @@ export async function detectCrop(doc: PdfDoc, pageIndex: number, size: PaperSize
 
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  await page.render(renderParams(ctx, vp)).promise;
 
   const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
   const result = detectContentBox(data, canvas.width, canvas.height, size.w, size.h);
@@ -89,7 +104,7 @@ export async function renderCroppedBitmap(
 
   fctx.fillStyle = '#ffffff';
   fctx.fillRect(0, 0, full.width, full.height);
-  await page.render({ canvasContext: fctx, viewport: vp }).promise;
+  await page.render(renderParams(fctx, vp)).promise;
 
   const pxPerMmX = full.width / size.w;
   const pxPerMmY = full.height / size.h;
