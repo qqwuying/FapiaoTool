@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-0.2.6-blue" />
+  <img alt="version" src="https://img.shields.io/badge/version-0.3.2-blue" />
   <img alt="platform" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey" />
   <img alt="electron" src="https://img.shields.io/badge/Electron-33-47848F" />
   <img alt="license" src="https://img.shields.io/badge/license-MIT-green" />
@@ -90,7 +90,74 @@
 | Windows 10/11 (x64) | `FapiaoTool-x.x.x-win-x64.zip` | 免安装绿色版，解压后双击 `FapiaoTool.exe` |
 
 > Windows 版请保留整个解压后的文件夹，不要单独拷贝 exe。
-> 应用未做代码签名：macOS 首次打开需右键「打开」，Windows 可能提示 SmartScreen，选择「更多信息 → 仍要运行」。
+> 应用未做代码签名，首次运行可能被系统安全策略拦截，处理办法见下方「常见问题」。
+
+## 常见问题
+
+### macOS
+
+**提示「已阻止“FapiaoTool”以保护 Mac」**
+
+macOS 15 起不再支持右键「打开」放行，需要手动批准：
+
+1. 打开 `系统设置 → 隐私与安全性`
+2. 在「安全性」区域找到「已阻止“FapiaoTool”以保护 Mac」
+3. 点「仍要打开」，输入密码或使用 Touch ID 确认
+
+> 如果列表里没有这个条目，先到「应用程序」里双击一次应用以触发提示。
+
+**提示「“FapiaoTool”已损坏，无法打开」**
+
+这是下载隔离标记导致的，在终端执行后重新打开：
+
+```bash
+sudo xattr -dr com.apple.quarantine /Applications/FapiaoTool.app
+```
+
+**重启电脑后打不开**
+
+多数是快捷方式指向了失效路径（例如曾直接从 DMG 里运行过）。处理：
+
+1. 确认「应用程序」里存在 FapiaoTool.app（不是只挂载着 DMG）
+2. 把 Dock 里的图标拖出删除，再从「应用程序」重新拖入
+3. 或用命令行启动：`open -a /Applications/FapiaoTool.app`
+
+**我的 Mac 是 Intel 芯片，能用吗**
+
+当前只提供 arm64（Apple Silicon）安装包，Intel Mac 无法运行。查看方式：苹果菜单 → 关于本机 → 「芯片」一行。
+
+### Windows
+
+**提示「智能应用控制已阻止可能不安全的应用」**
+
+这是 Windows 11 自带的智能应用控制（SAC）。未签名应用会被直接阻止，且**弹窗中没有放行入口**——左侧的「正常」按钮只是关闭提示框，不会让程序运行。
+
+如需使用，必须关闭 SAC：
+
+`设置 → 隐私和安全性 → Windows 安全中心 → 应用和浏览器控制 → 智能应用控制 → 关闭`
+
+> ⚠️ 重要：SAC 一旦关闭**无法重新开启**（除非重装系统），请自行权衡。
+> 该功能只存在于 Windows 11 全新安装的设备，Windows 10 和升级安装的 Win11 通常不受影响。
+
+**提示「Windows 已保护你的电脑」**
+
+这是 SmartScreen 的发布者信誉拦截，可以正常放行：点「更多信息」→「仍要运行」。
+
+**双击 exe 没有反应，或窗口一闪就消失**
+
+- 绿色版必须保留**整个解压后的文件夹**，单独拷 `FapiaoTool.exe` 无法运行
+- 建议解压到不含中文和空格的路径，例如 `D:\Apps\FapiaoTool`
+- 如果 zip 是从浏览器下载的，右键 zip → 属性 → 勾选底部的「解除锁定」后再解压，可减少拦截
+
+**提示缺少 DLL / 无法定位程序输入点**
+
+解压不完整。重新解压并确认同目录下存在 `resources`、`locales`、`icudtl.dat` 与若干 `*.dll` 文件。
+
+### 通用
+
+**检查更新失败或一直转圈**
+
+检查更新需要访问 GitHub。网络受限时会提示失败或静默跳过，不影响本地裁剪、导出和打印功能。
 
 ## 使用流程
 
@@ -140,6 +207,27 @@ src/components/    界面组件（列表、A4 预览、参数面板、各类弹�
 scripts/           构建与测试脚本
 build/             应用图标资源
 ```
+
+## 免责声明与使用条款
+
+**使用范围**
+
+本软件免费提供，仅限个人非商业用途。严禁将本软件用于任何商业用途，包括但不限于：以本软件提供付费服务、捆绑销售、企业内部经营使用，或与商业活动相关的其他任何场景。
+
+**不修改票据内容**
+
+本软件仅对 PDF 页面进行裁切、缩放与排版，不修改、不伪造任何票据内容，不改变票面金额、印章与文字信息。
+
+**责任限制**
+
+1. 使用者应自行确保所处理票据的真实性与合法性。因使用本软件产生的一切后果（包括但不限于报销审核不通过、票据争议、法律责任），由使用者自行承担。
+2. 本软件按「现状」提供，不对适用性、准确性、无中断运行作出任何明示或暗示的担保。
+3. 因操作系统安全策略（如 Windows 智能应用控制、macOS Gatekeeper）、第三方安全软件拦截、系统版本不兼容等导致的安装失败或无法运行，作者不承担责任。
+4. 本软件不收集、不上传任何用户数据。因使用者自身操作导致的数据丢失或损坏，作者不承担责任。
+
+**官方渠道**
+
+官方发布渠道仅为本仓库的 Releases 页面。其他任何渠道的售卖、二次分发与作者无关，作者不提供商业支持或担保。
 
 ## License
 
