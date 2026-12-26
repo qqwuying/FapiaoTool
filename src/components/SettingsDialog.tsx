@@ -136,16 +136,15 @@ export function SettingsDialog({
               作者 <b>Ljw</b> · 版权所有 © {new Date().getFullYear()} Ljw
             </div>
             <div className="about-note about-legal">
-              <b>使用许可</b>
+              <b>开源许可</b>
               <br />
-              本软件免费提供，<b>仅限个人非商业用途使用</b>。严禁将本软件用于任何商业用途，包括但不限于
-              以本软件提供付费服务、捆绑销售、企业内部经营使用，或与商业活动相关的其他任何场景。
+              本软件基于 <b>MIT License</b> 开源发布，可自由使用、修改与分发，请保留版权与许可声明。
             </div>
             <div className="about-note about-legal">
               <b>免责声明</b>
               <br />
               本软件仅对 PDF 页面进行裁切、缩放与排版，不修改、不伪造任何票据内容。
-              使用者应自行确保所处理票据的真实性与合法性，因使用本软件产生的一切后果由使用者自行承担。
+              使用者应自行确保所处理票据的真实性与合法性，因使用本软件产生的一切后果由使用者自行承担。作者不提供商业支持或技术担保。
             </div>
           </section>
         </div>
